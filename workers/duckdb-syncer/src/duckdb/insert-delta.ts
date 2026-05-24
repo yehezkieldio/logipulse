@@ -2,12 +2,23 @@ import type { TelemetryStreamEvent } from "@logipulse/types";
 import { countLiveDeltas } from "@logipulse/duckdb";
 import type { DuckDBConnection } from "@logipulse/duckdb";
 import { LIVE_FLEET_DELTAS_TABLE } from "../duckdb/schema";
+import { isDuplicateStreamEvent } from "./dedupe";
+
+export interface InsertResult {
+  inserted: boolean;
+  duplicate: boolean;
+}
 
 export async function insertStreamEvent(
   db: DuckDBConnection,
   streamId: string,
   event: TelemetryStreamEvent
-): Promise<boolean> {
+): Promise<InsertResult> {
+  const duplicate = await isDuplicateStreamEvent(db, streamId, event);
+  if (duplicate) {
+    return { inserted: false, duplicate: true };
+  }
+
   const quote = (value: unknown) => typeof value === "string" ? `'${value.replace(/'/g, "''")}'` : `${value}`;
   // The table is created during syncer startup.
   await db.run(`
@@ -60,7 +71,7 @@ export async function insertStreamEvent(
     `SELECT COUNT(*) AS inserted FROM ${LIVE_FLEET_DELTAS_TABLE} WHERE event_id = '${event.eventId}'`
   );
   const inserted = Number(rows[0]?.inserted ?? 0) > 0;
-  return inserted;
+  return { inserted, duplicate: false };
 }
 
 export async function getSyncerHotRowCount(db: DuckDBConnection): Promise<number> {

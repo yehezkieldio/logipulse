@@ -1,9 +1,11 @@
 import duckdb from "duckdb";
 import { loadConfig } from "@logipulse/config";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 const DEFAULT_DUCKDB_PATH = join(tmpdir(), "logipulse-fleet.duckdb");
+const DEFAULT_DUCKDB_ACCESS_MODE = duckdb.OPEN_READWRITE | duckdb.OPEN_CREATE;
 
 function safeRun(db: duckdb.Database, statement: string) {
   return new Promise<void>((resolve, reject) => {
@@ -29,25 +31,72 @@ export interface DuckDBConnection {
   close(): void;
 }
 
-export function createDuckDBConnection(databasePath = DEFAULT_DUCKDB_PATH): DuckDBConnection {
-  const db = new duckdb.Database(databasePath);
+export interface CreateDuckDBConnectionOptions {
+  accessMode?: number;
+}
+
+export function createDuckDBConnection(
+  databasePath = DEFAULT_DUCKDB_PATH,
+  options: CreateDuckDBConnectionOptions = {}
+): DuckDBConnection {
+  const accessMode = options.accessMode ?? DEFAULT_DUCKDB_ACCESS_MODE;
+  let db: duckdb.Database | null = null;
+  const ready = new Promise<void>((resolve, reject) => {
+    try {
+      db = new duckdb.Database(databasePath, accessMode, (error: unknown) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    } catch (error) {
+      reject(error);
+    }
+  });
+
+  const withReadyDb = async () => {
+    await ready;
+    if (!db) {
+      throw new Error("DuckDB connection was never initialized");
+    }
+    return db;
+  };
 
   return {
-    run(statement: string) {
-      return safeRun(db, statement);
+    async run(statement: string) {
+      const connection = await withReadyDb();
+      return safeRun(connection, statement);
     },
-    all<T>(statement: string) {
-      return safeAll<T>(db, statement);
+    async all<T>(statement: string) {
+      const connection = await withReadyDb();
+      return safeAll<T>(connection, statement);
     },
     close() {
-      db.close();
+      if (db) {
+        db.close();
+      }
     }
   };
 }
 
-export async function createConfiguredDuckDBConnection() {
+export interface CreateConfiguredDuckDBConnectionOptions {
+  databasePath?: string;
+  readOnly?: boolean;
+}
+
+function resolveDuckDBMode(path: string, requestedReadOnly: boolean) {
+  if (requestedReadOnly && existsSync(path)) {
+    return duckdb.OPEN_READONLY;
+  }
+  return DEFAULT_DUCKDB_ACCESS_MODE;
+}
+
+export async function createConfiguredDuckDBConnection(options: CreateConfiguredDuckDBConnectionOptions = {}) {
   const config = loadConfig();
-  const db = createDuckDBConnection();
+  const databasePath = options.databasePath ?? DEFAULT_DUCKDB_PATH;
+  const accessMode = resolveDuckDBMode(databasePath, options.readOnly ?? false);
+  const db = createDuckDBConnection(databasePath, { accessMode });
   const s3Endpoint = new URL(config.MINIO_HOST_ENDPOINT).host;
 
   await db.run("INSTALL httpfs");

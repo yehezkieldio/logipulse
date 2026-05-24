@@ -481,49 +481,49 @@ simulate button, and near-real-time refresh without direct storage access.
 **Independent Test**: Open `/`, click simulate, and observe metric updates
 within the local target without a page reload.
 
-- [ ] T053 [P] [US6] Build API client for dashboard polling in apps/web/lib/api.ts
+- [X] T053 [P] [US6] Build API client for dashboard polling in apps/web/lib/api.ts
   - Goal: Fetch analytics and simulation routes through the Elysia API only.
   - Files likely touched: `apps/web/lib/api.ts`, `apps/web/lib/schemas.ts`
   - Implementation notes: Use shared response schemas or local narrow validation; no storage clients in web app.
   - Acceptance criteria: Client handles loading, errors, and stale pipeline state.
   - Verification: `bun test --filter @logipulse/web`
 
-- [ ] T054 [US6] Implement dashboard page composition in apps/web/app/page.tsx
+- [X] T054 [US6] Implement dashboard page composition in apps/web/app/page.tsx
   - Goal: Render root page with initial analytics data.
   - Files likely touched: `apps/web/app/page.tsx`, `apps/web/components/dashboard-shell.tsx`
   - Implementation notes: Server component may fetch initial data with no-store; interactive polling belongs in client components.
   - Acceptance criteria: Page shows historical metrics before live simulation.
   - Verification: Open `http://localhost:3000`
 
-- [ ] T055 [P] [US6] Create metric cards in apps/web/components/metric-cards.tsx
+- [X] T055 [P] [US6] Create metric cards in apps/web/components/metric-cards.tsx
   - Goal: Display Total Miles Driven, Average Fuel Level, High-Speed Alerts, Active Trucks, and Total Events.
   - Files likely touched: `apps/web/components/metric-cards.tsx`, `apps/web/components/empty-state.tsx`
   - Implementation notes: Use stable dimensions to avoid layout shift during polling.
   - Acceptance criteria: Cards render values and empty/error states cleanly.
   - Verification: Manual responsive check at desktop and mobile widths.
 
-- [ ] T056 [P] [US6] Create pipeline status panel in apps/web/components/pipeline-status.tsx
+- [X] T056 [P] [US6] Create pipeline status panel in apps/web/components/pipeline-status.tsx
   - Goal: Show Postgres, CDC worker, Dragonfly stream length, DuckDB sync status, and MinIO/Parquet status.
   - Files likely touched: `apps/web/components/pipeline-status.tsx`
   - Implementation notes: Surface stale timestamps and degraded states without verbose explanatory copy.
   - Acceptance criteria: Panel displays CDC lag, stream length, syncer position, hot delta count, and last event timestamp.
   - Verification: `curl http://localhost:4000/v1/pipeline-health` and compare visible fields in UI.
 
-- [ ] T057 [P] [US6] Create recent telemetry and high-speed alert tables in apps/web/components/telemetry-tables.tsx
+- [X] T057 [P] [US6] Create recent telemetry and high-speed alert tables in apps/web/components/telemetry-tables.tsx
   - Goal: Render recent telemetry and high-speed alert rows.
   - Files likely touched: `apps/web/components/telemetry-tables.tsx`
   - Implementation notes: Include empty states for no alerts and keep table columns readable on small screens.
   - Acceptance criteria: Tables render real API rows and do not imply pipeline failure when alerts are empty.
   - Verification: Manual dashboard check after `bun seed` and after `bun simulate`.
 
-- [ ] T058 [US6] Add simulate button and polling refresh in apps/web/components/dashboard-client.tsx
+- [X] T058 [US6] Add simulate button and polling refresh in apps/web/components/dashboard-client.tsx
   - Goal: Trigger `POST /v1/simulate` and refresh analytics every 500 ms to 1 s.
   - Files likely touched: `apps/web/components/dashboard-client.tsx`, `apps/web/lib/api.ts`
   - Implementation notes: Avoid WebSockets for v1 unless polling fails; disable button while request is pending.
   - Acceptance criteria: Metrics update after simulation without manual reload.
   - Verification: Click "Simulate Truck Telemetry Pings" and observe updated metrics within target window.
 
-- [ ] T059 [P] [US6] Add dashboard smoke test in tests/integration/dashboard-smoke.test.ts
+- [X] T059 [P] [US6] Add dashboard smoke test in tests/integration/dashboard-smoke.test.ts
   - Goal: Verify dashboard loads and simulate action reaches the API.
   - Files likely touched: `tests/integration/dashboard-smoke.test.ts`, `apps/web/app/page.tsx`
   - Implementation notes: Use a browser-capable test only if already configured; otherwise use HTTP smoke checks and document manual visual verification.
@@ -542,35 +542,35 @@ corrupt the demo dataset.
 **Independent Test**: Restart CDC/sync workers during pending events and verify
 pipeline health reports recovery or actionable failure.
 
-- [ ] T060 [US7] Handle unacknowledged pending stream entries in workers/duckdb-syncer/src/stream/pending.ts
+- [X] T060 [US7] Handle unacknowledged pending stream entries in workers/duckdb-syncer/src/stream/pending.ts
   - Goal: Recover pending entries for the syncer consumer group after restart.
   - Files likely touched: `workers/duckdb-syncer/src/stream/pending.ts`, `workers/duckdb-syncer/src/stream/read-loop.ts`
   - Implementation notes: Use consumer group pending inspection/claim behavior appropriate to Dragonfly compatibility.
   - Acceptance criteria: Pending unacknowledged events are not silently skipped after restart.
   - Verification: Restart syncer with pending entries and inspect `XINFO GROUPS telemetry_stream`.
 
-- [ ] T061 [US7] Add duplicate event de-dupe handling in workers/duckdb-syncer/src/duckdb/dedupe.ts
+- [X] T061 [US7] Add duplicate event de-dupe handling in workers/duckdb-syncer/src/duckdb/dedupe.ts
   - Goal: Avoid double-counting repeated event IDs or source row IDs where practical.
   - Files likely touched: `workers/duckdb-syncer/src/duckdb/dedupe.ts`, `workers/duckdb-syncer/src/duckdb/insert-delta.ts`
   - Implementation notes: Prefer idempotent insert logic over deleting stream messages.
   - Acceptance criteria: Replayed duplicate event does not inflate hot analytics.
   - Verification: `bun test --filter @logipulse/duckdb-syncer -- duplicate`
 
-- [ ] T062 [US7] Surface CDC slot lag and lifecycle warnings in workers/cdc/src/health.ts
+- [X] T062 [US7] Surface CDC slot lag and lifecycle warnings in workers/cdc/src/health.ts
   - Goal: Make replication slot risks visible in health and logs.
   - Files likely touched: `workers/cdc/src/health.ts`, `apps/api/src/services/pipeline-health-service.ts`
   - Implementation notes: Include slot lag bytes where available and clear error messages for inactive/missing slots.
   - Acceptance criteria: Pipeline health distinguishes ready, degraded, and unavailable CDC states.
   - Verification: `curl http://localhost:4000/v1/pipeline-health | jq '.postgres.slotLagBytes,.cdc'`
 
-- [ ] T063 [US7] Add restart recovery verification script in scripts/verify-restart-recovery.ts
+- [X] T063 [US7] Add restart recovery verification script in scripts/verify-restart-recovery.ts
   - Goal: Automate a local check for pending stream events surviving syncer restart.
   - Files likely touched: `scripts/verify-restart-recovery.ts`, `docs/verification.md`, `package.json`
   - Implementation notes: Script should create or detect pending events, restart relevant worker, and verify no silent loss.
   - Acceptance criteria: `bun verify:restart` fails on lost pending events or missing health metadata.
   - Verification: `bun verify:restart`
 
-- [ ] T064 [US7] Document failure handling procedures in docs/verification.md
+- [X] T064 [US7] Document failure handling procedures in docs/verification.md
   - Goal: Explain how to diagnose degraded health, seed reruns, CDC lag, stream backlog, and syncer failures.
   - Files likely touched: `docs/verification.md`, `docs/local-dev.md`
   - Implementation notes: Include commands for PostgreSQL slot inspection and Dragonfly consumer group inspection.
@@ -586,42 +586,42 @@ pipeline health reports recovery or actionable failure.
 **Purpose**: Finish documentation, verification automation, and quality gates
 after all desired vertical slices are implemented.
 
-- [ ] T065 [P] Write architecture documentation in docs/architecture.md
+- [X] T065 [P] Write architecture documentation in docs/architecture.md
   - Goal: Explain the CQRS/Lambda data path and service boundaries.
   - Files likely touched: `docs/architecture.md`
   - Implementation notes: Include the full path: simulator/API write -> PostgreSQL -> CDC -> Dragonfly -> syncer -> DuckDB -> API -> dashboard.
   - Acceptance criteria: Docs call out real CDC and default/fallback behavior clearly.
   - Verification: Manual review against `specs/001-fleet-telemetry-dashboard/plan.md`
 
-- [ ] T066 [P] Complete README setup and verification guide in README.md
+- [X] T066 [P] Complete README setup and verification guide in README.md
   - Goal: Give a new developer the shortest correct path to run and verify Logipulse.
   - Files likely touched: `README.md`, `docs/local-dev.md`, `docs/verification.md`
   - Implementation notes: Include ports, credentials, buckets, publications, slots, stream names, consumer groups, and service names.
   - Acceptance criteria: README covers setup, architecture, seed, simulation, verification, and troubleshooting.
   - Verification: Follow README from a clean checkout or fresh Docker volumes.
 
-- [ ] T067 Implement full verification orchestrator in scripts/verify.ts
+- [X] T067 Implement full verification orchestrator in scripts/verify.ts
   - Goal: Run the end-to-end checks from `docs/verification.md`.
   - Files likely touched: `scripts/verify.ts`, `package.json`, `turbo.json`
   - Implementation notes: Check Docker boot, migration, seed, MinIO Parquet, health, cold analytics, simulation, stream length, hot rows, merged analytics, and dashboard reachability.
   - Acceptance criteria: `bun verify` provides a clear pass/fail report with actionable failure messages.
   - Verification: `bun verify`
 
-- [ ] T068 [P] Add package-level unit test coverage in tests/unit/contracts.test.ts
+- [X] T068 [P] Add package-level unit test coverage in tests/unit/contracts.test.ts
   - Goal: Cover schema validation, event transformation, config parsing, and analytics helpers.
   - Files likely touched: `tests/unit/contracts.test.ts`, package-specific `*.test.ts` files
   - Implementation notes: Keep tests focused on shared contracts and failure behavior.
   - Acceptance criteria: Core shared packages have basic regression coverage.
   - Verification: `bun test`
 
-- [ ] T069 Run final lint and typecheck cleanup in package.json
+- [X] T069 Run final lint and typecheck cleanup in package.json
   - Goal: Ensure all package scripts pass under Turborepo.
   - Files likely touched: `package.json`, `turbo.json`, workspace package manifests
   - Implementation notes: Fix only task-related failures; avoid unrelated refactors.
   - Acceptance criteria: Lint and typecheck complete successfully.
   - Verification: `bun lint && bun typecheck`
 
-- [ ] T070 Run final build and Docker Compose verification in docker-compose.yml
+- [X] T070 Run final build and Docker Compose verification in docker-compose.yml
   - Goal: Prove changed apps/packages build and local infrastructure still boots.
   - Files likely touched: `docker-compose.yml`, package manifests, `README.md`
   - Implementation notes: Document any unavoidable local machine prerequisites if checks cannot run.

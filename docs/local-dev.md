@@ -7,6 +7,12 @@ Start local dependencies with Docker Compose:
 ```bash
 bun docker:up
 ```
+If this is your first run after cloning, or after changing the custom Postgres image,
+rebuild the service once so the wal2json package is installed:
+
+```bash
+docker compose build postgres
+```
 
 Service defaults:
 
@@ -38,3 +44,10 @@ The API listens on port `4000`, web on port `3000` by default.
 - Dragonfly stream: `telemetry_stream`
 - Consumer group: `duckdb_syncers`
 - MinIO bucket: `analytics-cold-storage`
+
+## CDC Plugin Requirement
+
+- PostgreSQL runs from a local image `logipulse-postgres:wal2json` (built from
+  `docker/postgres/Dockerfile`) so the wal2json logical decoding output plugin is
+  available.
+- The CDC startup path now validates wal2json by creating a temporary logical slot.

@@ -13,6 +13,46 @@ const EMPTY_PIPELINE_METRICS: PipelineHealth = {
   updatedAt: new Date().toISOString()
 };
 
+const LOCK_ERROR_PATTERNS = [
+  /Could not set lock on file/i,
+  /Conflicting lock is held/i,
+  /Failed to acquire lock/i,
+  /IO Error: Could not set lock/i
+];
+
+function isDuckDBLockError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  return LOCK_ERROR_PATTERNS.some((pattern) => pattern.test(error.message));
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function retryWithBackoff<T>(operation: () => Promise<T>, maxAttempts: number): Promise<T> {
+  let attempt = 0;
+
+  while (true) {
+    try {
+      return await operation();
+    } catch (error) {
+      attempt += 1;
+
+      if (attempt >= maxAttempts || !isDuckDBLockError(error)) {
+        throw error;
+      }
+
+      const baseDelayMs = 50 * Math.pow(2, attempt - 1);
+      const jitterMs = 15 + Math.floor(Math.random() * 25);
+      const delayMs = baseDelayMs + jitterMs;
+      await sleep(delayMs);
+    }
+  }
+}
+
 function normalizeDate(value: unknown): string | null {
   if (value == null) {
     return null;
@@ -82,13 +122,17 @@ function emptyResult(coldCount: number, hotCount: number): FleetAnalytics {
 }
 
 export async function readMergedAnalytics(): Promise<FleetAnalytics> {
+  return retryWithBackoff(readMergedAnalyticsUnsafe, 5);
+}
+
+async function readMergedAnalyticsUnsafe(): Promise<FleetAnalytics> {
   const config = loadConfig();
   const objects = await listParquetObjects(config.MINIO_BUCKET);
   const snapshot = [...objects]
     .sort((a, b) => (a.Key ?? "").localeCompare(b.Key ?? ""))
     .pop();
 
-  const db = await createConfiguredDuckDBConnection();
+  const db = await createConfiguredDuckDBConnection({ readOnly: true });
   try {
     const hasHotTable = await liveFleetDeltasExists(db);
     const hotCount = await countLiveDeltas(db);

@@ -9,37 +9,9 @@ export type ReadStreamEntry = {
   event: TelemetryStreamEvent;
 };
 
-export async function readStreamEvents(
-  redis: Redis,
-  streamName: string,
-  groupName: string,
-  consumerName: string,
-  options: { count?: number; blockMs?: number } = {}
-): Promise<ReadStreamEntry[]> {
-  const count = options.count ?? 20;
-  const blockMs = options.blockMs ?? 500;
-  const raw = (await redis.xreadgroup(
-    "GROUP",
-    groupName,
-    consumerName,
-    "COUNT",
-    String(count),
-    "BLOCK",
-    String(blockMs),
-    "STREAMS",
-    streamName,
-    ">"
-  )) as unknown;
-
-  if (!Array.isArray(raw) || raw.length === 0) {
-    return [];
-  }
-
-  const [, entries] = raw[0] as [string, Array<[string, string[]]>];
-  if (!Array.isArray(entries)) {
-    return [];
-  }
-
+export function parseStreamEntries(
+  entries: Array<[string, string[]]> | ReadonlyArray<[string, string[]]>
+): ReadStreamEntry[] {
   return entries.flatMap(([streamId, fields]) => {
     if (!Array.isArray(fields)) {
       return [];
@@ -74,4 +46,38 @@ export async function readStreamEvents(
       return [];
     }
   });
+}
+
+export async function readStreamEvents(
+  redis: Redis,
+  streamName: string,
+  groupName: string,
+  consumerName: string,
+  options: { count?: number; blockMs?: number } = {}
+): Promise<ReadStreamEntry[]> {
+  const count = options.count ?? 20;
+  const blockMs = options.blockMs ?? 500;
+  const raw = (await redis.xreadgroup(
+    "GROUP",
+    groupName,
+    consumerName,
+    "COUNT",
+    String(count),
+    "BLOCK",
+    String(blockMs),
+    "STREAMS",
+    streamName,
+    ">"
+  )) as unknown;
+
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return [];
+  }
+
+  const [, entries] = raw[0] as [string, Array<[string, string[]]>];
+  if (!Array.isArray(entries)) {
+    return [];
+  }
+
+  return parseStreamEntries(entries);
 }

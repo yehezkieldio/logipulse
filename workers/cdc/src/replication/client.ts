@@ -42,12 +42,21 @@ export function transformWal2JsonPayload(lsn: string, data: string): TelemetrySt
 }
 
 function mapSnakeToRow(raw: Record<string, unknown>) {
+  const toIsoDate = (value: unknown) => {
+    if (typeof value !== "string") {
+      return value;
+    }
+
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
+  };
+
   return {
     id: raw.id,
     truckId: raw.truck_id,
     shipmentId: raw.shipment_id ?? null,
     routeId: raw.route_id ?? null,
-    recordedAt: raw.recorded_at,
+    recordedAt: toIsoDate(raw.recorded_at),
     latitude: raw.latitude,
     longitude: raw.longitude,
     speedMph: raw.speed_mph,
@@ -56,7 +65,7 @@ function mapSnakeToRow(raw: Record<string, unknown>) {
     odometerMiles: raw.odometer_miles,
     eventType: raw.event_type,
     status: raw.status,
-    createdAt: raw.created_at
+    createdAt: toIsoDate(raw.created_at)
   };
 }
 

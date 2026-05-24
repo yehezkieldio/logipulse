@@ -4,7 +4,7 @@ import { buildSeedWindow, runSeed } from "./index";
 describe("seed window helpers", () => {
   it("computes deterministic previous week key", () => {
     const period = buildSeedWindow(new Date("2026-05-24T12:00:00.000Z"));
-    expect(period.objectKey).toBe("snapshots/week=2026-W21/telemetry.parquet");
+    expect(period.objectKey).toBe("snapshots/week=2026-W20/telemetry.parquet");
     expect(new Date(period.periodStart).toISOString()).toBe("2026-05-17T12:00:00.000Z");
     expect(new Date(period.periodEnd).toISOString()).toBe("2026-05-24T12:00:00.000Z");
   });

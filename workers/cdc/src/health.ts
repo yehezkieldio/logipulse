@@ -50,3 +50,26 @@ export async function markCdcReady(lastLsn: string | null, lastEventTimestamp: s
     lastError: null
   });
 }
+
+export async function markCdcSlotWarning(
+  status: "degraded" | "unavailable",
+  message: string
+): Promise<CdcStatus> {
+  const snapshot = await readSharedPipelineHealth();
+  snapshot.cdc = {
+    ...snapshot.cdc,
+    status,
+    lastError: message
+  };
+  snapshot.updatedAt = updatedAt();
+
+  await writeSharedPipelineHealth(snapshot);
+  return snapshot.cdc;
+}
+
+export async function clearCdcSlotWarning(): Promise<CdcStatus> {
+  return setCdcHealth({
+    status: "ready",
+    lastError: null
+  });
+}

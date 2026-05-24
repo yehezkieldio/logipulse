@@ -44,6 +44,7 @@ describe("cdc-to-dragonfly", () => {
     }
 
     try {
+      await db.query("DELETE FROM telemetry_logs");
       const beforeLen = await redis.xlen(config.TELEMETRY_STREAM_NAME);
       worker = runCdcWorker({ pollIntervalMs: 300, maxIterations: 30 });
 

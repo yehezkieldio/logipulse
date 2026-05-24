@@ -2,21 +2,21 @@ import { Elysia } from "elysia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { simulateRoute } from "./simulate";
 
+const runSimulationMock = vi.fn();
+
 vi.mock("@logipulse/simulator", () => {
   return {
-    runSimulation: vi.fn()
+    runSimulation: runSimulationMock
   };
 });
-import { runSimulation } from "@logipulse/simulator";
-const mockedRunSimulation = vi.mocked(runSimulation);
 
 describe("POST /v1/simulate", () => {
   beforeEach(() => {
-    mockedRunSimulation.mockReset();
+    runSimulationMock.mockReset();
   });
 
   it("accepts valid payload and returns 202", async () => {
-    mockedRunSimulation.mockResolvedValue({
+    runSimulationMock.mockResolvedValue({
       accepted: true,
       insertedCount: 10,
       requestedAt: "2026-05-24T00:00:00.000Z"
@@ -33,7 +33,7 @@ describe("POST /v1/simulate", () => {
     const json = await response.json();
 
     expect(response.status).toBe(202);
-    expect(mockedRunSimulation).toHaveBeenCalledWith({ truckCount: 2, eventsPerTruck: 5, seed: 123 });
+    expect(runSimulationMock).toHaveBeenCalledWith({ truckCount: 2, eventsPerTruck: 5, seed: 123 });
     expect(json).toEqual({
       accepted: true,
       insertedCount: 10,
@@ -54,11 +54,11 @@ describe("POST /v1/simulate", () => {
 
     expect(response.status).toBe(400);
     expect(json.error).toBe("invalid_request");
-    expect(mockedRunSimulation).not.toHaveBeenCalled();
+    expect(runSimulationMock).not.toHaveBeenCalled();
   });
 
   it("returns 503 when simulation fails", async () => {
-    mockedRunSimulation.mockRejectedValue(new Error("DB unavailable"));
+    runSimulationMock.mockRejectedValue(new Error("DB unavailable"));
 
     const app = new Elysia().use(simulateRoute);
     const response = await app.handle(

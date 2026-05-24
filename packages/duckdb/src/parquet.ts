@@ -10,13 +10,15 @@ export async function writeTelemetrySnapshotParquet(rows: TelemetryRow[]): Promi
   const tempRoot = mkdtempSync(join(tmpdir(), "logipulse-seed-"));
   const jsonPath = join(tempRoot, `${randomUUID()}.jsonl`);
   const parquetPath = join(tempRoot, `${randomUUID()}.parquet`);
+  const dbPath = join(tempRoot, "seed.duckdb");
 
   try {
     const jsonLines = rows.map((row) => JSON.stringify(row)).join("\n");
     await writeFile(jsonPath, jsonLines, "utf8");
-      const db = createDuckDBConnection();
-      try {
-        await db.run(`
+    const db = createDuckDBConnection(dbPath);
+    try {
+      await db.run("DROP TABLE IF EXISTS telemetry_seed");
+      await db.run(`
         CREATE TABLE telemetry_seed (
           id TEXT,
           truckId TEXT NOT NULL,

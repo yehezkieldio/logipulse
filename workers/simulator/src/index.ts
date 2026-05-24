@@ -14,7 +14,7 @@ const DEFAULT_SEED = 2026_000;
 const EVENT_WINDOW_HOURS = 1;
 
 export type SimulationInsertRow = typeof telemetryLogs.$inferInsert;
-export interface SimulationResult extends SimulateResponse {}
+export type SimulationResult = SimulateResponse;
 
 export interface RunSimulationOptions {
   now?: Date;

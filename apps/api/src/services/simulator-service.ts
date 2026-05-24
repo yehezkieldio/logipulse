@@ -3,7 +3,6 @@ import { runSimulation } from "@logipulse/simulator";
 import {
   simulateRequestSchema,
   simulateResponseSchema,
-  type SimulateRequest,
   type SimulateResponse
 } from "@logipulse/types";
 

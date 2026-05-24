@@ -2,6 +2,7 @@
   "name": "logipulse",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.0",
   "workspaces": [
     "apps/*",
     "workers/*",
@@ -38,6 +39,8 @@
     "zod": "^3.25.74"
   },
   "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.59.4",
+    "@typescript-eslint/parser": "^8.59.4",
     "@types/node": "^24.0.10",
     "@types/pg": "^8.15.4",
     "@types/react": "^19.0.8",

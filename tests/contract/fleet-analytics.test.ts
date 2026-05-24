@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fleetAnalyticsSchema } from "@logipulse/types";
+import { fleetAnalyticsSchema } from "../../packages/types/src/index";
 
 describe("fleet analytics contract", () => {
   it("accepts a valid analytics payload", () => {

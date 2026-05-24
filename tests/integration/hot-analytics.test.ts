@@ -59,7 +59,7 @@ describe("duckdb syncer hot analytics", () => {
     syncerWorker = runDuckdbSyncer({ pollTimeoutMs: 300, batchSize: 20, maxIterations: 60 });
 
     await new Promise((resolve) => setTimeout(resolve, 500));
-    await runSimulation({ truckCount: 1, eventsPerTruck: 2, seed: 20260524_04 });
+    await runSimulation({ truckCount: 1, eventsPerTruck: 2, seed: Date.now() });
 
     await waitFor(async () => {
       const next = await readFleetAnalytics();

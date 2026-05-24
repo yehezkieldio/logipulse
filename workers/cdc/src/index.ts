@@ -5,7 +5,7 @@ import { loadConfig } from "@logipulse/config";
 import { ensureReplicationSlot } from "./replication/slot";
 import { readReplicationChanges } from "./replication/client";
 import { appendTelemetryEvent } from "./dragonfly/stream";
-import { markCdcError, markCdcReady, setCdcHealth } from "./health";
+import { markCdcError, markCdcReady, setCdcHealth, markCdcSlotWarning, clearCdcSlotWarning } from "./health";
 
 export interface RunCdcWorkerOptions {
   pollIntervalMs?: number;
@@ -28,6 +28,8 @@ export async function runCdcWorker(options: RunCdcWorkerOptions = {}) {
       plugin: slotStatus.plugin,
       restartLsn: slotStatus.restartLsn
     });
+
+    await refreshSlotLifecycle(client, config.POSTGRES_REPLICATION_SLOT);
     await setCdcHealth({ status: "degraded", lastLsn: slotStatus.restartLsn, lastEventTimestamp: null, lastError: null });
 
     while (maxIterations == null || iterations < maxIterations) {
@@ -35,6 +37,7 @@ export async function runCdcWorker(options: RunCdcWorkerOptions = {}) {
       let found = false;
 
       try {
+        await refreshSlotLifecycle(client, config.POSTGRES_REPLICATION_SLOT);
         const batches = await readReplicationChanges(client, config.POSTGRES_REPLICATION_SLOT);
         for (const batch of batches) {
           found = true;
@@ -66,6 +69,42 @@ export async function runCdcWorker(options: RunCdcWorkerOptions = {}) {
   }
 }
 
+async function refreshSlotLifecycle(client: Client, slotName: string): Promise<void> {
+  const result = await client.query<{
+    active: boolean;
+    lag_bytes: string | null;
+  }>(
+    `
+      SELECT
+        active,
+        pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::bigint AS lag_bytes
+      FROM pg_replication_slots
+      WHERE slot_name = $1
+    `,
+    [slotName]
+  );
+
+  if (result.rows.length === 0) {
+    await markCdcSlotWarning("unavailable", `Replication slot ${slotName} is missing`);
+    return;
+  }
+
+  const slot = result.rows[0];
+  const lagBytes = slot.lag_bytes == null ? null : Number(slot.lag_bytes);
+
+  if (!slot.active) {
+    await markCdcSlotWarning("degraded", `Replication slot ${slotName} is inactive`);
+    return;
+  }
+
+  if (lagBytes !== null && lagBytes > 100_000_000) {
+    await markCdcSlotWarning("degraded", `Replication slot ${slotName} lag is ${lagBytes} bytes`);
+    return;
+  }
+
+  await clearCdcSlotWarning();
+}
+
 if (import.meta.main) {
   runCdcWorker().catch((error) => {
     const logger = createLogger("cdc");
@@ -73,4 +112,3 @@ if (import.meta.main) {
     process.exitCode = 1;
   });
 }
-
