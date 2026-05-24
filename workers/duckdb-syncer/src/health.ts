@@ -26,7 +26,7 @@ export async function setDuckdbSyncerHealth(
   return snapshot.duckdbSync;
 }
 
-export async function markDuckdbSyncerError(error: unknown): Promise<DuckdbSyncerStatusWithError> {
+export async function markDuckdbSyncerError(error: unknown): Promise<DuckdbSyncStatus> {
   const snapshot = await readSharedPipelineHealth();
   snapshot.duckdbSync = {
     ...snapshot.duckdbSync,
@@ -38,7 +38,3 @@ export async function markDuckdbSyncerError(error: unknown): Promise<DuckdbSynce
   await writeSharedPipelineHealth(snapshot);
   return snapshot.duckdbSync;
 }
-
-export type DuckdbSyncerStatusWithError = DuckdbSyncStatus & {
-  lastError: DuckdbSyncStatus["lastError"];
-};

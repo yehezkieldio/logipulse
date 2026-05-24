@@ -1,10 +1,10 @@
 import { listParquetObjects } from "@logipulse/object-storage";
 import { loadConfig } from "@logipulse/config";
-import type { FleetAnalytics, TelemetryRow } from "@logipulse/types";
+import type { FleetAnalytics, PipelineHealth, TelemetryRow } from "@logipulse/types";
 import { type DuckDBConnection, createConfiguredDuckDBConnection } from "./client";
 import { countLiveDeltas, liveFleetDeltasExists, LIVE_FLEET_DELTAS_TABLE } from "./live-deltas";
 
-const EMPTY_PIPELINE_METRICS = {
+const EMPTY_PIPELINE_METRICS: PipelineHealth = {
   postgres: { status: "unknown", logicalReplication: false, publicationName: "logipulse_pub", slotName: "logipulse_slot" },
   cdc: { status: "unknown", lastLsn: null, lastEventTimestamp: null, errorCount: 0, lastError: null },
   duckdbSync: { status: "unknown", lastProcessedStreamId: null, hotDeltaCount: 0, processedCount: 0, failedCount: 0, lastError: null },

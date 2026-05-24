@@ -420,49 +420,49 @@ deltas before acknowledgement, and analytics merge cold and hot data.
 **Independent Test**: Simulate telemetry, verify hot row count increases, and
 call `GET /v1/fleet-analytics` to see merged metrics.
 
-- [ ] T046 [P] [US5] Initialize live_fleet_deltas table in workers/duckdb-syncer/src/duckdb/schema.ts
+- [X] T046 [P] [US5] Initialize live_fleet_deltas table in workers/duckdb-syncer/src/duckdb/schema.ts
   - Goal: Create the in-memory DuckDB hot delta table.
   - Files likely touched: `workers/duckdb-syncer/src/duckdb/schema.ts`, `packages/duckdb/src/live-deltas.ts`
   - Implementation notes: Include event ID and stream ID for de-dupe and observability.
   - Acceptance criteria: Table is created at syncer startup.
   - Verification: `bun test --filter @logipulse/duckdb-syncer`
 
-- [ ] T047 [US5] Create Dragonfly consumer group in workers/duckdb-syncer/src/stream/group.ts
+- [X] T047 [US5] Create Dragonfly consumer group in workers/duckdb-syncer/src/stream/group.ts
   - Goal: Ensure consumer group `duckdb_syncers` exists for `telemetry_stream`.
   - Files likely touched: `workers/duckdb-syncer/src/stream/group.ts`, `workers/duckdb-syncer/src/index.ts`
   - Implementation notes: Treat BUSYGROUP as success and report missing stream setup clearly.
   - Acceptance criteria: `XINFO GROUPS telemetry_stream` shows `duckdb_syncers`.
   - Verification: `docker compose exec dragonfly redis-cli XINFO GROUPS telemetry_stream`
 
-- [ ] T048 [US5] Implement blocking stream read loop in workers/duckdb-syncer/src/stream/read-loop.ts
+- [X] T048 [US5] Implement blocking stream read loop in workers/duckdb-syncer/src/stream/read-loop.ts
   - Goal: Read unread stream events with short blocking timeout and configurable consumer name.
   - Files likely touched: `workers/duckdb-syncer/src/stream/read-loop.ts`, `workers/duckdb-syncer/src/index.ts`
   - Implementation notes: Avoid busy looping; surface pending count and last processed stream ID.
   - Acceptance criteria: Sync loop receives events within roughly 500 ms to 1 s in normal local runs.
   - Verification: Start syncer, run `bun simulate`, inspect syncer logs for stream IDs.
 
-- [ ] T049 [US5] Insert stream events before XACK in workers/duckdb-syncer/src/duckdb/insert-delta.ts
+- [X] T049 [US5] Insert stream events before XACK in workers/duckdb-syncer/src/duckdb/insert-delta.ts
   - Goal: Enforce insert-before-acknowledge semantics.
   - Files likely touched: `workers/duckdb-syncer/src/duckdb/insert-delta.ts`, `workers/duckdb-syncer/src/stream/ack.ts`
   - Implementation notes: Validate payload with shared schema; de-dupe by event ID or source row ID where practical.
   - Acceptance criteria: Failed DuckDB insertion leaves the stream message unacknowledged.
   - Verification: `bun test --filter @logipulse/duckdb-syncer -- insert-before-ack`
 
-- [ ] T050 [US5] Track syncer lag and errors in workers/duckdb-syncer/src/health.ts
+- [X] T050 [US5] Track syncer lag and errors in workers/duckdb-syncer/src/health.ts
   - Goal: Maintain last processed stream ID, processed count, failed count, hot delta count, last event timestamp, and last error.
   - Files likely touched: `workers/duckdb-syncer/src/health.ts`, `apps/api/src/services/pipeline-health-service.ts`
   - Implementation notes: Health must make stream backlog and sync progress visible.
   - Acceptance criteria: `/v1/pipeline-health` reports syncer position and hot delta count.
   - Verification: `curl http://localhost:4000/v1/pipeline-health | jq .duckdbSync`
 
-- [ ] T051 [US5] Merge cold Parquet and hot deltas in packages/duckdb/src/merged-analytics.ts
+- [X] T051 [US5] Merge cold Parquet and hot deltas in packages/duckdb/src/merged-analytics.ts
   - Goal: Query cold snapshots and `live_fleet_deltas` using `UNION ALL`.
   - Files likely touched: `packages/duckdb/src/merged-analytics.ts`, `packages/duckdb/src/analytics.ts`
   - Implementation notes: Include `coldRowCount`, `hotRowCount`, per-truck summaries, recent high-speed events, and threshold 75 mph.
   - Acceptance criteria: Analytics response changes after hot deltas are synced.
   - Verification: `curl http://localhost:4000/v1/fleet-analytics | jq '.coldRowCount,.hotRowCount,.highSpeedAlertCount'`
 
-- [ ] T052 [P] [US5] Add syncer and merged analytics tests in tests/integration/hot-analytics.test.ts
+- [X] T052 [P] [US5] Add syncer and merged analytics tests in tests/integration/hot-analytics.test.ts
   - Goal: Prove Dragonfly event -> DuckDB hot delta -> merged analytics response.
   - Files likely touched: `tests/integration/hot-analytics.test.ts`, `workers/duckdb-syncer/src/duckdb/insert-delta.ts`
   - Implementation notes: Use real Dragonfly and DuckDB; skip with clear message when Docker is unavailable.

@@ -88,3 +88,26 @@
 6. Confirm API health surfaces CDC metadata:
 
    - `curl http://localhost:4000/v1/pipeline-health`
+
+## DuckDB Syncer + Hot Analytics verification
+
+1. Ensure infrastructure services are running:
+
+   - `bun docker:up`
+
+2. Start CDC worker and DuckDB syncer (or run dev services):
+
+   - `bun dev --filter @logipulse/cdc`
+   - `bun dev --filter @logipulse/duckdb-syncer`
+
+3. Trigger a small simulation:
+
+   - `curl -X POST http://localhost:4000/v1/simulate -H "content-type: application/json" -d '{"truckCount":1,"eventsPerTruck":2}'`
+
+4. Confirm hot deltas appear in merged analytics:
+
+   - `curl http://localhost:4000/v1/fleet-analytics | jq '.hotRowCount,.coldRowCount,.totalTelemetryEvents'`
+
+5. Confirm syncer health is updated:
+
+   - `curl http://localhost:4000/v1/pipeline-health | jq .duckdbSync`

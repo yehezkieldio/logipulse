@@ -2,7 +2,8 @@ import Redis from "ioredis";
 import { createLogger } from "@logipulse/logger";
 import { loadConfig } from "@logipulse/config";
 import { createConfiguredDuckDBConnection } from "@logipulse/duckdb";
-import { getSyncerHotRowCount, initializeLiveFleetDeltaSchema, insertStreamEvent } from "./duckdb/insert-delta";
+import { getSyncerHotRowCount, insertStreamEvent } from "./duckdb/insert-delta";
+import { initializeLiveFleetDeltaSchema } from "./duckdb/schema";
 import { ensureConsumerGroup } from "./stream/group";
 import { acknowledgeStreamEntry } from "./stream/ack";
 import { readStreamEvents } from "./stream/read-loop";
@@ -62,7 +63,6 @@ export async function runDuckdbSyncer(options: RunDuckdbSyncerOptions = {}): Pro
           await setDuckdbSyncerHealth({
             status: "ready",
             lastProcessedStreamId: entry.streamId,
-            lastEventTimestamp: entry.event.capturedAt,
             hotDeltaCount,
             processedCount,
             failedCount: 0,

@@ -19,7 +19,10 @@ export const app = new Elysia()
   .onError(({ error, set }) => {
     logger.error("api.request_failed", { error });
     set.status = 500;
-    return { error: "internal_error", message: error.message };
+    return {
+      error: "internal_error",
+      message: error instanceof Error ? error.message : "internal_error"
+    };
   });
 
 if (import.meta.main) {
