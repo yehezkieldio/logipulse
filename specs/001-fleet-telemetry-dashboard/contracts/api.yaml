@@ -1,0 +1,348 @@
+openapi: 3.1.0
+info:
+  title: Logipulse API
+  version: 1.0.0
+  description: Local fleet telemetry analytics and pipeline health API.
+servers:
+  - url: http://localhost:4000
+paths:
+  /health:
+    get:
+      summary: Service health
+      operationId: getHealth
+      responses:
+        "200":
+          description: API is reachable and reports dependency status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /v1/pipeline-health:
+    get:
+      summary: Pipeline health and lag metadata
+      operationId: getPipelineHealth
+      responses:
+        "200":
+          description: Pipeline status snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineHealth"
+  /v1/fleet-analytics:
+    get:
+      summary: Merged cold and hot fleet analytics
+      operationId: getFleetAnalytics
+      responses:
+        "200":
+          description: Fleet analytics from historical Parquet and live deltas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetAnalytics"
+        "503":
+          description: Analytics dependencies are unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/simulate:
+    post:
+      summary: Simulate truck telemetry pings
+      operationId: simulateTelemetry
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateRequest"
+      responses:
+        "202":
+          description: Simulation accepted and telemetry writes attempted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulateResponse"
+        "400":
+          description: Invalid simulation request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Write path is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, services, updatedAt]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, starting]
+        services:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ServiceStatus"
+        updatedAt:
+          type: string
+          format: date-time
+    ServiceStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, unavailable, unknown]
+        message:
+          type: string
+        latencyMs:
+          type: number
+    PipelineHealth:
+      type: object
+      required: [postgres, cdc, dragonfly, duckdbSync, minio, updatedAt]
+      properties:
+        postgres:
+          $ref: "#/components/schemas/PostgresHealth"
+        cdc:
+          $ref: "#/components/schemas/CdcHealth"
+        dragonfly:
+          $ref: "#/components/schemas/DragonflyHealth"
+        duckdbSync:
+          $ref: "#/components/schemas/DuckdbSyncHealth"
+        minio:
+          $ref: "#/components/schemas/MinioHealth"
+        updatedAt:
+          type: string
+          format: date-time
+    PostgresHealth:
+      type: object
+      required: [status, logicalReplication, publicationName, slotName]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, unavailable, unknown]
+        logicalReplication:
+          type: boolean
+        publicationName:
+          type: string
+          const: logipulse_pub
+        slotName:
+          type: string
+          const: logipulse_slot
+        slotLagBytes:
+          type: integer
+          minimum: 0
+    CdcHealth:
+      type: object
+      required: [status, lastLsn, lastEventTimestamp, errorCount]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, unavailable, unknown]
+        lastLsn:
+          type: [string, "null"]
+        lastEventTimestamp:
+          type: [string, "null"]
+          format: date-time
+        errorCount:
+          type: integer
+          minimum: 0
+        lastError:
+          type: [string, "null"]
+    DragonflyHealth:
+      type: object
+      required: [status, streamName, streamLength, consumerGroup]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, unavailable, unknown]
+        streamName:
+          type: string
+          const: telemetry_stream
+        streamLength:
+          type: integer
+          minimum: 0
+        consumerGroup:
+          type: string
+          const: duckdb_syncers
+    DuckdbSyncHealth:
+      type: object
+      required: [status, lastProcessedStreamId, hotDeltaCount, processedCount, failedCount]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, unavailable, unknown]
+        lastProcessedStreamId:
+          type: [string, "null"]
+        hotDeltaCount:
+          type: integer
+          minimum: 0
+        processedCount:
+          type: integer
+          minimum: 0
+        failedCount:
+          type: integer
+          minimum: 0
+        lastError:
+          type: [string, "null"]
+    MinioHealth:
+      type: object
+      required: [status, bucketName, parquetObjectCount]
+      properties:
+        status:
+          type: string
+          enum: [ready, degraded, unavailable, unknown]
+        bucketName:
+          type: string
+          const: analytics-cold-storage
+        parquetObjectCount:
+          type: integer
+          minimum: 0
+    FleetAnalytics:
+      type: object
+      required:
+        - totalMilesDriven
+        - averageFleetFuelLevel
+        - highSpeedAlertCount
+        - activeTrucks
+        - totalTelemetryEvents
+        - latestTelemetryTimestamp
+        - coldRowCount
+        - hotRowCount
+        - perTruckSummary
+        - recentHighSpeedAlerts
+        - recentTelemetry
+        - pipeline
+      properties:
+        totalMilesDriven:
+          type: number
+        averageFleetFuelLevel:
+          type: number
+        highSpeedAlertCount:
+          type: integer
+          minimum: 0
+        activeTrucks:
+          type: integer
+          minimum: 0
+        totalTelemetryEvents:
+          type: integer
+          minimum: 0
+        latestTelemetryTimestamp:
+          type: [string, "null"]
+          format: date-time
+        coldRowCount:
+          type: integer
+          minimum: 0
+        hotRowCount:
+          type: integer
+          minimum: 0
+        perTruckSummary:
+          type: array
+          items:
+            $ref: "#/components/schemas/TruckSummary"
+        recentHighSpeedAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TelemetryEvent"
+        recentTelemetry:
+          type: array
+          items:
+            $ref: "#/components/schemas/TelemetryEvent"
+        pipeline:
+          $ref: "#/components/schemas/PipelineHealth"
+    TruckSummary:
+      type: object
+      required: [truckId, totalMilesDriven, averageFuelLevel, maxSpeedMph, eventCount, latestTelemetryTimestamp, status]
+      properties:
+        truckId:
+          type: string
+        totalMilesDriven:
+          type: number
+        averageFuelLevel:
+          type: number
+        maxSpeedMph:
+          type: number
+        eventCount:
+          type: integer
+          minimum: 0
+        latestTelemetryTimestamp:
+          type: [string, "null"]
+          format: date-time
+        status:
+          type: string
+    TelemetryEvent:
+      type: object
+      required: [id, truckId, recordedAt, speedMph, fuelLevelPct, odometerMiles, eventType, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        truckId:
+          type: string
+        shipmentId:
+          type: [string, "null"]
+        routeId:
+          type: [string, "null"]
+        recordedAt:
+          type: string
+          format: date-time
+        latitude:
+          type: [number, "null"]
+        longitude:
+          type: [number, "null"]
+        speedMph:
+          type: number
+        fuelLevelPct:
+          type: number
+        engineTempC:
+          type: [number, "null"]
+        odometerMiles:
+          type: number
+        eventType:
+          type: string
+        status:
+          type: string
+    SimulateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        truckCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+        eventsPerTruck:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 5
+        seed:
+          type: integer
+          minimum: 0
+    SimulateResponse:
+      type: object
+      required: [accepted, insertedCount, requestedAt]
+      properties:
+        accepted:
+          type: boolean
+        insertedCount:
+          type: integer
+          minimum: 0
+        requestedAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
