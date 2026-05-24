@@ -18,17 +18,17 @@
   the iteration process.
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**Language/Version**: TypeScript / [version or NEEDS CLARIFICATION]
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Primary Dependencies**: [Next.js, Elysia, Drizzle, DuckDB, Dragonfly client, MinIO/S3 client, or NEEDS CLARIFICATION]
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**Storage**: [PostgreSQL write model, Dragonfly Streams, MinIO Parquet, DuckDB analytical model, or N/A]
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+**Testing**: [bun test strategy, contract/integration/unit coverage, or NEEDS CLARIFICATION]
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**Target Platform**: Local Docker Compose services plus local bun workspaces
 
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+**Project Type**: [Next.js app, Elysia API, worker, shared package, or NEEDS CLARIFICATION]
 
 **Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
 
@@ -40,7 +40,14 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- **Real architecture**: PostgreSQL write model, real logical replication CDC or isolated fallback, Dragonfly structured stream events, MinIO Parquet history, and DuckDB hot+cold analytics are preserved where relevant.
+- **Local reproducibility**: Docker Compose and bun flow is documented, including ports, credentials, buckets, publications, replication slots, stream names, consumer groups, service names, seed data, and simulation parameters.
+- **Service boundaries**: Next.js UI, Elysia API, workers, and shared packages remain independently runnable with no UI-to-storage coupling.
+- **Observability**: Health checks, structured logs, CDC lag, Dragonfly stream length, syncer position, hot delta count, and last event timestamp are included when the pipeline is touched.
+- **Vertical slice**: The plan delivers an independently reviewable slice with acceptance criteria and runnable verification.
+- **Production-minded local design**: Restart behavior, idempotent seeding, duplicate event handling, stream acknowledgement after DuckDB insertion, replication slot lifecycle risks, and typed config validation are addressed.
+- **Module boundaries**: Database, CDC, stream, DuckDB, object storage, analytics, simulator, API, and UI concerns are not collapsed into god files.
+- **Performance discipline**: Telemetry event shapes and dashboard refresh goals support sub-second local simulation updates unless a justified target is documented.
 
 ## Project Structure
 
@@ -65,39 +72,28 @@ specs/[###-feature]/
 -->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+apps/
+├── web/                 # Next.js UI only
+└── api/                 # Elysia HTTP API only
+
+workers/
+├── cdc/                 # PostgreSQL logical replication to Dragonfly
+├── syncer/              # Dragonfly stream to DuckDB live deltas
+├── snapshot/            # Parquet snapshot generation and MinIO upload
+└── simulator/           # deterministic telemetry simulation
+
+packages/
+├── config/              # typed environment validation
+├── db/                  # Drizzle schema, migrations, database access
+├── telemetry/           # shared telemetry event schemas and types
+├── object-storage/      # MinIO/S3 utilities
+├── analytics/           # DuckDB query helpers
+└── clients/             # shared service clients
 
 tests/
 ├── contract/
 ├── integration/
 └── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
 ```
 
 **Structure Decision**: [Document the selected structure and reference the real

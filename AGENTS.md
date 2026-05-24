@@ -33,7 +33,7 @@ Logipulse demonstrates a CQRS/Lambda-style architecture using:
 - Every service should have clear environment variables and documented defaults.
 - Use TypeScript everywhere.
 - Use bun workspaces.
-- Use Turborepo tasks for build, dev, lint, typecheck, test, seed, and simulate.
+- Use Turborepo tasks through bun for build, dev, lint, typecheck, test, seed, and simulate.
 
 ## Quality Bar
 
