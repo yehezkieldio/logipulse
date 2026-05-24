@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://logipulse.local/schemas/telemetry-stream-event.schema.json",
+  "title": "TelemetryStreamEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "source", "operation", "streamVersion", "capturedAt", "row"],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "const": "postgres-cdc"
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["insert", "update", "delete"]
+    },
+    "lsn": {
+      "type": "string",
+      "minLength": 1
+    },
+    "streamVersion": {
+      "const": 1
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "truckId",
+        "shipmentId",
+        "routeId",
+        "recordedAt",
+        "latitude",
+        "longitude",
+        "speedMph",
+        "fuelLevelPct",
+        "engineTempC",
+        "odometerMiles",
+        "eventType",
+        "status",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "truckId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shipmentId": {
+          "type": ["string", "null"]
+        },
+        "routeId": {
+          "type": ["string", "null"]
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "latitude": {
+          "type": ["number", "null"],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": ["number", "null"],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "speedMph": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fuelLevelPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "engineTempC": {
+          "type": ["number", "null"]
+        },
+        "odometerMiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
