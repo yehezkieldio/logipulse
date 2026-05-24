@@ -24,42 +24,42 @@ each slice can be reviewed and verified independently.
 **Purpose**: Establish Bun workspace, Turborepo task orchestration, TypeScript
 strictness, and exact project directories before service implementation starts.
 
-- [ ] T001 Create Bun workspace manifest and root scripts in package.json
+- [X] T001 Create Bun workspace manifest and root scripts in package.json
   - Goal: Provide root commands for `dev`, `build`, `lint`, `typecheck`, `test`, `db:generate`, `db:migrate`, `seed`, `simulate`, `docker:up`, `docker:down`, and `verify`.
   - Files likely touched: `package.json`, `bunfig.toml`
   - Implementation notes: Root scripts must delegate to `turbo run <task>` where task logic belongs to packages, apps, or workers.
   - Acceptance criteria: `bun install` recognizes all workspaces and root scripts are present.
   - Verification: `bun install && bun pm ls`
 
-- [ ] T002 Configure Turborepo task graph in turbo.json
+- [X] T002 Configure Turborepo task graph in turbo.json
   - Goal: Define reusable `build`, `dev`, `lint`, `typecheck`, `test`, `seed`, `simulate`, and `verify` pipelines.
   - Files likely touched: `turbo.json`
   - Implementation notes: Mark long-running dev tasks as persistent and avoid root-only task logic.
   - Acceptance criteria: `turbo.json` references package tasks and declares outputs for build artifacts.
   - Verification: `bunx turbo run lint --dry=json`
 
-- [ ] T003 [P] Configure shared TypeScript settings in tsconfig.base.json
+- [X] T003 [P] Configure shared TypeScript settings in tsconfig.base.json
   - Goal: Enforce strict TypeScript across apps, workers, and packages.
   - Files likely touched: `tsconfig.base.json`
   - Implementation notes: Include path aliases for internal packages only if they match workspace package names.
   - Acceptance criteria: Packages can extend the base config without duplicating strict compiler options.
   - Verification: `bun typecheck`
 
-- [ ] T004 [P] Create monorepo directory skeleton with placeholder package manifests in apps/web/package.json
+- [X] T004 [P] Create monorepo directory skeleton with placeholder package manifests in apps/web/package.json
   - Goal: Materialize the planned `apps/`, `workers/`, `packages/`, `docker/`, and `docs/` structure.
   - Files likely touched: `apps/web/package.json`, `apps/api/package.json`, `workers/cdc/package.json`, `workers/duckdb-syncer/package.json`, `workers/simulator/package.json`, `workers/seed/package.json`, `packages/config/package.json`, `packages/db/package.json`, `packages/types/package.json`, `packages/telemetry/package.json`, `packages/object-storage/package.json`, `packages/duckdb/package.json`, `packages/logger/package.json`
   - Implementation notes: Package names should be stable internal names such as `@logipulse/config`.
   - Acceptance criteria: All planned apps, workers, and packages have independent package manifests.
   - Verification: `bun pm ls | grep @logipulse`
 
-- [ ] T005 [P] Configure linting and formatting entry points in eslint.config.js
+- [X] T005 [P] Configure linting and formatting entry points in eslint.config.js
   - Goal: Provide repository-wide lint behavior that package scripts can call.
   - Files likely touched: `eslint.config.js`, `package.json`
   - Implementation notes: Keep rules practical for early implementation; do not block on stylistic churn.
   - Acceptance criteria: `bun lint` runs through Turborepo without missing script failures after package scripts are added.
   - Verification: `bun lint`
 
-- [ ] T006 [P] Add base package scripts to each workspace in packages/config/package.json
+- [X] T006 [P] Add base package scripts to each workspace in packages/config/package.json
   - Goal: Make every app, worker, and package independently runnable for build, lint, typecheck, and test where applicable.
   - Files likely touched: `packages/config/package.json`, `packages/db/package.json`, `packages/types/package.json`, `packages/telemetry/package.json`, `packages/object-storage/package.json`, `packages/duckdb/package.json`, `packages/logger/package.json`, `apps/api/package.json`, `apps/web/package.json`, `workers/cdc/package.json`, `workers/duckdb-syncer/package.json`, `workers/simulator/package.json`, `workers/seed/package.json`
   - Implementation notes: Use no-op scripts only when a package truly has no implementation yet, and replace them within the relevant slice.
@@ -75,56 +75,56 @@ any vertical slice can safely touch the data path.
 
 **Critical**: No user story implementation begins until these tasks are complete.
 
-- [ ] T007 Define typed environment schemas in packages/config/src/index.ts
+- [X] T007 Define typed environment schemas in packages/config/src/index.ts
   - Goal: Validate all ports, credentials, bucket names, publication names, slot names, stream names, consumer group names, and service URLs at startup.
   - Files likely touched: `packages/config/src/index.ts`, `packages/config/src/env.ts`, `packages/config/package.json`
   - Implementation notes: Use Zod `safeParse`; distinguish host MinIO endpoint from container MinIO endpoint.
   - Acceptance criteria: Invalid or missing required environment values produce clear structured errors.
   - Verification: `bun test --filter @logipulse/config`
 
-- [ ] T008 [P] Implement structured logger package in packages/logger/src/index.ts
+- [X] T008 [P] Implement structured logger package in packages/logger/src/index.ts
   - Goal: Provide consistent JSON logs for API and workers.
   - Files likely touched: `packages/logger/src/index.ts`, `packages/logger/package.json`
   - Implementation notes: Include service name, event, level, timestamp, and contextual fields without hiding errors.
   - Acceptance criteria: Logger can emit info, warn, and error entries with typed metadata.
   - Verification: `bun test --filter @logipulse/logger`
 
-- [ ] T009 [P] Define telemetry and API shared schemas in packages/types/src/index.ts
+- [X] T009 [P] Define telemetry and API shared schemas in packages/types/src/index.ts
   - Goal: Centralize Zod schemas and inferred types for telemetry rows, stream events, analytics responses, pipeline health, and simulation requests.
   - Files likely touched: `packages/types/src/index.ts`, `packages/types/package.json`, `specs/001-fleet-telemetry-dashboard/contracts/api.yaml`, `specs/001-fleet-telemetry-dashboard/contracts/telemetry-stream-event.schema.json`
   - Implementation notes: Match the OpenAPI and JSON Schema contracts; reject unknown stream event fields.
   - Acceptance criteria: Types export both schemas and `z.infer` aliases.
   - Verification: `bun test --filter @logipulse/types`
 
-- [ ] T010 Configure Docker Compose PostgreSQL logical replication in docker-compose.yml
+- [X] T010 Configure Docker Compose PostgreSQL logical replication in docker-compose.yml
   - Goal: Boot PostgreSQL locally with `wal_level=logical`, `max_replication_slots=4`, and `max_wal_senders=4`.
   - Files likely touched: `docker-compose.yml`, `docker/postgres/init/001-logical-replication.sql`
   - Implementation notes: Use database `logipulse` and local dev credentials; include health check with `pg_isready`.
   - Acceptance criteria: `SHOW wal_level;` returns `logical` and the service is healthy.
   - Verification: `bun docker:up && docker compose exec postgres psql -U logipulse -d logipulse -c "SHOW wal_level;"`
 
-- [ ] T011 [P] Configure Dragonfly service and health check in docker-compose.yml
+- [X] T011 [P] Configure Dragonfly service and health check in docker-compose.yml
   - Goal: Provide Redis-compatible local stream infrastructure on port `6379`.
   - Files likely touched: `docker-compose.yml`
   - Implementation notes: Use service name `dragonfly`; keep persistence settings simple for local v1.
   - Acceptance criteria: `redis-cli PING` returns `PONG`.
   - Verification: `docker compose exec dragonfly redis-cli PING`
 
-- [ ] T012 [P] Configure MinIO service and local bucket bootstrap in docker-compose.yml
+- [X] T012 [P] Configure MinIO service and local bucket bootstrap in docker-compose.yml
   - Goal: Run MinIO locally with `minioadmin` credentials and make bucket bootstrap possible.
   - Files likely touched: `docker-compose.yml`, `docker/minio/.gitkeep`
   - Implementation notes: Expose API port `9000` and console port `9001`; bucket creation is owned by the seed/object-storage package.
   - Acceptance criteria: MinIO health endpoint responds and credentials work from local scripts.
   - Verification: `curl -f http://localhost:9000/minio/health/live`
 
-- [ ] T013 [P] Implement object storage client in packages/object-storage/src/index.ts
+- [X] T013 [P] Implement object storage client in packages/object-storage/src/index.ts
   - Goal: Provide typed helpers to ensure `analytics-cold-storage` exists and list/upload Parquet objects.
   - Files likely touched: `packages/object-storage/src/index.ts`, `packages/object-storage/package.json`
   - Implementation notes: Use S3-compatible configuration from `@logipulse/config`; no hard-coded credentials outside defaults.
   - Acceptance criteria: Bucket ensure/list operations work against local MinIO.
   - Verification: `bun test --filter @logipulse/object-storage`
 
-- [ ] T014 [P] Implement shared health status model in packages/telemetry/src/health.ts
+- [X] T014 [P] Implement shared health status model in packages/telemetry/src/health.ts
   - Goal: Standardize service readiness, lag, counts, last timestamps, and error metadata.
   - Files likely touched: `packages/telemetry/src/health.ts`, `packages/telemetry/src/index.ts`
   - Implementation notes: Align with `PipelineHealth` in `contracts/api.yaml`.
@@ -143,42 +143,42 @@ report readiness or actionable degraded states.
 **Independent Test**: Run `bun docker:up`, start dev services, and call
 `GET /health` plus `GET /v1/pipeline-health`.
 
-- [ ] T015 [P] [US1] Create Elysia API shell and health route in apps/api/src/index.ts
+- [X] T015 [P] [US1] Create Elysia API shell and health route in apps/api/src/index.ts
   - Goal: Start the API on the configured port and expose `GET /health`.
   - Files likely touched: `apps/api/src/index.ts`, `apps/api/src/routes/health.ts`, `apps/api/package.json`
   - Implementation notes: Use Zod response schemas and structured logger; route should report degraded dependencies instead of throwing opaque errors.
   - Acceptance criteria: API starts and returns JSON health.
   - Verification: `bun dev --filter @logipulse/api` then `curl http://localhost:4000/health`
 
-- [ ] T016 [P] [US1] Add dependency health probes in apps/api/src/services/health-service.ts
+- [X] T016 [P] [US1] Add dependency health probes in apps/api/src/services/health-service.ts
   - Goal: Check PostgreSQL, Dragonfly, MinIO, and basic DuckDB package readiness from the API.
   - Files likely touched: `apps/api/src/services/health-service.ts`, `apps/api/src/routes/health.ts`
   - Implementation notes: Bound latency; return `degraded` for unavailable dependencies with messages.
   - Acceptance criteria: Missing dependency appears in response without crashing the API.
   - Verification: `curl http://localhost:4000/health | jq .services`
 
-- [ ] T017 [P] [US1] Create Next.js App Router shell in apps/web/app/page.tsx
+- [X] T017 [P] [US1] Create Next.js App Router shell in apps/web/app/page.tsx
   - Goal: Render a minimal root page that calls the API only for readiness data.
   - Files likely touched: `apps/web/app/page.tsx`, `apps/web/lib/api.ts`, `apps/web/package.json`
   - Implementation notes: Use no direct PostgreSQL, Dragonfly, MinIO, or DuckDB access.
   - Acceptance criteria: Page loads at `/` and shows initial service readiness.
   - Verification: `bun dev --filter @logipulse/web` then open `http://localhost:3000`
 
-- [ ] T018 [US1] Implement pipeline health route in apps/api/src/routes/pipeline-health.ts
+- [X] T018 [US1] Implement pipeline health route in apps/api/src/routes/pipeline-health.ts
   - Goal: Expose `GET /v1/pipeline-health` with placeholder-safe real probes for all known services.
   - Files likely touched: `apps/api/src/routes/pipeline-health.ts`, `apps/api/src/services/pipeline-health-service.ts`
   - Implementation notes: Include PostgreSQL publication/slot fields as unknown or degraded until later slices implement them.
   - Acceptance criteria: Contract fields from `contracts/api.yaml` are present.
   - Verification: `curl http://localhost:4000/v1/pipeline-health | jq '.postgres,.dragonfly,.minio'`
 
-- [ ] T019 [US1] Document boot flow in docs/local-dev.md
+- [X] T019 [US1] Document boot flow in docs/local-dev.md
   - Goal: Capture local prerequisites, ports, credentials, service names, and first boot commands.
   - Files likely touched: `docs/local-dev.md`, `README.md`
   - Implementation notes: Use Bun commands only; document Docker Compose service names.
   - Acceptance criteria: A developer can boot infrastructure from the doc without hidden steps.
   - Verification: Manually follow `docs/local-dev.md` on a clean checkout.
 
-- [ ] T020 [US1] Add boot verification script in scripts/verify-boot.ts
+- [X] T020 [US1] Add boot verification script in scripts/verify-boot.ts
   - Goal: Automate checks for Docker services, API health, and web reachability.
   - Files likely touched: `scripts/verify-boot.ts`, `package.json`, `turbo.json`
   - Implementation notes: Fail with clear messages for each missing dependency.
@@ -197,56 +197,56 @@ rows as Parquet in MinIO and can be rerun safely.
 **Independent Test**: Run `bun db:migrate`, run `bun seed` twice, list MinIO
 objects, and confirm cold analytics row availability once Slice 3 is complete.
 
-- [ ] T021 [P] [US2] Define Drizzle telemetry_logs schema in packages/db/src/schema/telemetry-logs.ts
+- [X] T021 [P] [US2] Define Drizzle telemetry_logs schema in packages/db/src/schema/telemetry-logs.ts
   - Goal: Model the PostgreSQL write table and indexes.
   - Files likely touched: `packages/db/src/schema/telemetry-logs.ts`, `packages/db/src/schema/index.ts`
   - Implementation notes: Use UUID primary key, timestamptz timestamps, double precision telemetry fields, and required indexes from `data-model.md`.
   - Acceptance criteria: Schema matches FR-003 and FR-004.
   - Verification: `bun typecheck --filter @logipulse/db`
 
-- [ ] T022 [US2] Configure Drizzle migrations in packages/db/drizzle.config.ts
+- [X] T022 [US2] Configure Drizzle migrations in packages/db/drizzle.config.ts
   - Goal: Enable `bun db:generate` and `bun db:migrate` for PostgreSQL.
   - Files likely touched: `packages/db/drizzle.config.ts`, `packages/db/src/client.ts`, `packages/db/package.json`
   - Implementation notes: Read database URL from typed config; keep migrations under `packages/db/src/migrations/`.
   - Acceptance criteria: Migration generation creates SQL for `telemetry_logs`.
   - Verification: `bun db:generate`
 
-- [ ] T023 [US2] Add PostgreSQL publication setup in docker/postgres/init/002-publication.sql
+- [X] T023 [US2] Add PostgreSQL publication setup in docker/postgres/init/002-publication.sql
   - Goal: Create `logipulse_pub` for `telemetry_logs` idempotently after migration is available.
   - Files likely touched: `docker/postgres/init/002-publication.sql`, `docs/local-dev.md`
   - Implementation notes: If publication creation depends on table presence, document migration order or move creation into migration/setup script.
   - Acceptance criteria: `pg_publication` contains `logipulse_pub`.
   - Verification: `docker compose exec postgres psql -U logipulse -d logipulse -c "SELECT pubname FROM pg_publication WHERE pubname='logipulse_pub';"`
 
-- [ ] T024 [P] [US2] Implement deterministic telemetry generator in packages/telemetry/src/generator.ts
+- [X] T024 [P] [US2] Implement deterministic telemetry generator in packages/telemetry/src/generator.ts
   - Goal: Generate realistic historical and live telemetry rows from a seed.
   - Files likely touched: `packages/telemetry/src/generator.ts`, `packages/telemetry/src/index.ts`, `packages/telemetry/src/generator.test.ts`
   - Implementation notes: Include truck ID, shipment ID, route ID, timestamps, coordinates, speed, fuel, engine temperature, odometer, event type, and status.
   - Acceptance criteria: Same seed produces the same row sequence and valid ranges.
   - Verification: `bun test --filter @logipulse/telemetry`
 
-- [ ] T025 [US2] Implement seed worker Parquet writer in workers/seed/src/index.ts
+- [X] T025 [US2] Implement seed worker Parquet writer in workers/seed/src/index.ts
   - Goal: Generate 50,000 previous-week rows and write a deterministic Parquet snapshot.
   - Files likely touched: `workers/seed/src/index.ts`, `workers/seed/package.json`, `packages/duckdb/src/parquet.ts`
   - Implementation notes: Prefer DuckDB or a focused Parquet writer through shared package; avoid leaving cold data only on local filesystem.
   - Acceptance criteria: Seed command produces one valid Parquet object payload for upload.
   - Verification: `bun seed --dry-run`
 
-- [ ] T026 [US2] Upload seeded Parquet to MinIO in workers/seed/src/minio.ts
+- [X] T026 [US2] Upload seeded Parquet to MinIO in workers/seed/src/minio.ts
   - Goal: Ensure bucket `analytics-cold-storage` exists and upload snapshot idempotently.
   - Files likely touched: `workers/seed/src/minio.ts`, `packages/object-storage/src/index.ts`
   - Implementation notes: Use deterministic object key and checksum or overwrite-safe semantics.
   - Acceptance criteria: Re-running `bun seed` does not corrupt or duplicate the active dataset.
   - Verification: `bun seed && bun seed && docker compose exec minio mc ls local/analytics-cold-storage --recursive`
 
-- [ ] T027 [P] [US2] Add seed tests in workers/seed/src/seed.test.ts
+- [X] T027 [P] [US2] Add seed tests in workers/seed/src/seed.test.ts
   - Goal: Cover deterministic row count, idempotent object key, and telemetry value ranges.
   - Files likely touched: `workers/seed/src/seed.test.ts`, `packages/telemetry/src/generator.test.ts`
   - Implementation notes: Mock MinIO for unit tests; keep full MinIO verification in integration docs.
   - Acceptance criteria: Tests fail on nondeterministic output or invalid telemetry fields.
   - Verification: `bun test --filter @logipulse/seed`
 
-- [ ] T028 [US2] Document historical seed verification in docs/verification.md
+- [X] T028 [US2] Document historical seed verification in docs/verification.md
   - Goal: Show how to prove Parquet exists in MinIO and seed reruns are safe.
   - Files likely touched: `docs/verification.md`, `README.md`
   - Implementation notes: Include exact `mc ls` and expected bucket/object names.
@@ -265,42 +265,42 @@ historical fleet analytics before live telemetry exists.
 **Independent Test**: After seed, call `GET /v1/fleet-analytics` and confirm
 `coldRowCount >= 50000` and `hotRowCount == 0`.
 
-- [ ] T029 [P] [US5] Initialize DuckDB helpers and HTTPFS secret setup in packages/duckdb/src/client.ts
+- [X] T029 [P] [US5] Initialize DuckDB helpers and HTTPFS secret setup in packages/duckdb/src/client.ts
   - Goal: Create reusable DuckDB connection helpers that can load HTTPFS and configure S3-compatible MinIO access.
   - Files likely touched: `packages/duckdb/src/client.ts`, `packages/duckdb/src/s3.ts`, `packages/duckdb/package.json`
   - Implementation notes: Use DuckDB secrets with endpoint, `USE_SSL false`, and path URL style.
   - Acceptance criteria: Helper can read from `s3://analytics-cold-storage/...` locally.
   - Verification: `bun test --filter @logipulse/duckdb`
 
-- [ ] T030 [US5] Implement cold Parquet analytics query in packages/duckdb/src/analytics.ts
+- [X] T030 [US5] Implement cold Parquet analytics query in packages/duckdb/src/analytics.ts
   - Goal: Compute metrics from cold Parquet snapshots only.
   - Files likely touched: `packages/duckdb/src/analytics.ts`, `packages/duckdb/src/schema.ts`
   - Implementation notes: Return total miles, average fuel, high-speed alert count, active trucks, total events, latest timestamp, per-truck summary, recent alerts, and cold row count.
   - Acceptance criteria: Query returns contract-compatible analytics with `hotRowCount` set to 0 when no hot table is present.
   - Verification: `bun test --filter @logipulse/duckdb`
 
-- [ ] T031 [P] [US5] Add analytics response schemas in packages/types/src/analytics.ts
+- [X] T031 [P] [US5] Add analytics response schemas in packages/types/src/analytics.ts
   - Goal: Validate API analytics responses against `contracts/api.yaml`.
   - Files likely touched: `packages/types/src/analytics.ts`, `packages/types/src/index.ts`
   - Implementation notes: Use Zod schemas and exported inferred types.
   - Acceptance criteria: API can import response schema without duplicating contract types.
   - Verification: `bun test --filter @logipulse/types`
 
-- [ ] T032 [US5] Implement Elysia fleet analytics route in apps/api/src/routes/fleet-analytics.ts
+- [X] T032 [US5] Implement Elysia fleet analytics route in apps/api/src/routes/fleet-analytics.ts
   - Goal: Serve `GET /v1/fleet-analytics` from the shared DuckDB analytics service.
   - Files likely touched: `apps/api/src/routes/fleet-analytics.ts`, `apps/api/src/services/analytics-service.ts`, `apps/api/src/index.ts`
   - Implementation notes: Validate response shape and return `503` with structured error when dependencies are unavailable.
   - Acceptance criteria: API returns cold metrics after seed.
   - Verification: `curl http://localhost:4000/v1/fleet-analytics | jq '.coldRowCount,.hotRowCount'`
 
-- [ ] T033 [P] [US5] Add contract tests for analytics API in tests/contract/fleet-analytics.test.ts
+- [X] T033 [P] [US5] Add contract tests for analytics API in tests/contract/fleet-analytics.test.ts
   - Goal: Verify `GET /v1/fleet-analytics` matches the OpenAPI response shape.
   - Files likely touched: `tests/contract/fleet-analytics.test.ts`, `apps/api/src/routes/fleet-analytics.ts`
   - Implementation notes: Use Vitest and the shared Zod response schema.
   - Acceptance criteria: Test fails if required analytics fields are missing.
   - Verification: `bun test tests/contract/fleet-analytics.test.ts`
 
-- [ ] T034 [US5] Add cold analytics verification script in scripts/verify-cold-analytics.ts
+- [X] T034 [US5] Add cold analytics verification script in scripts/verify-cold-analytics.ts
   - Goal: Automate seed-to-cold-query verification.
   - Files likely touched: `scripts/verify-cold-analytics.ts`, `package.json`
   - Implementation notes: Check bucket object count and API cold row count.
@@ -319,35 +319,35 @@ the intended PostgreSQL write path.
 **Independent Test**: Trigger simulation and confirm `telemetry_logs` row count
 increases with valid telemetry fields.
 
-- [ ] T035 [P] [US3] Implement simulator write service in workers/simulator/src/index.ts
+- [X] T035 [P] [US3] Implement simulator write service in workers/simulator/src/index.ts
   - Goal: Insert realistic generated telemetry rows into PostgreSQL.
   - Files likely touched: `workers/simulator/src/index.ts`, `workers/simulator/package.json`, `packages/db/src/client.ts`
   - Implementation notes: Use shared generator and Drizzle client; do not write directly from the web UI.
   - Acceptance criteria: `bun simulate` inserts configured row counts into `telemetry_logs`.
   - Verification: `bun simulate && docker compose exec postgres psql -U logipulse -d logipulse -c "SELECT count(*) FROM telemetry_logs;"`
 
-- [ ] T036 [P] [US3] Add simulation request schemas in packages/types/src/simulate.ts
+- [X] T036 [P] [US3] Add simulation request schemas in packages/types/src/simulate.ts
   - Goal: Validate `truckCount`, `eventsPerTruck`, and optional seed input.
   - Files likely touched: `packages/types/src/simulate.ts`, `packages/types/src/index.ts`
   - Implementation notes: Enforce safe local bounds from `contracts/api.yaml`.
   - Acceptance criteria: Invalid request values return validation errors.
   - Verification: `bun test --filter @logipulse/types`
 
-- [ ] T037 [US3] Implement POST /v1/simulate route in apps/api/src/routes/simulate.ts
+- [X] T037 [US3] Implement POST /v1/simulate route in apps/api/src/routes/simulate.ts
   - Goal: Let dashboard trigger simulation through the API.
   - Files likely touched: `apps/api/src/routes/simulate.ts`, `apps/api/src/services/simulator-service.ts`, `apps/api/src/index.ts`
   - Implementation notes: API may call shared simulator logic but must not implement CDC logic.
   - Acceptance criteria: Route returns `202` with inserted count and writes rows through the intended path.
   - Verification: `curl -X POST http://localhost:4000/v1/simulate -H "content-type: application/json" -d '{"truckCount":2,"eventsPerTruck":3}'`
 
-- [ ] T038 [P] [US3] Add simulator tests in workers/simulator/src/simulator.test.ts
+- [X] T038 [P] [US3] Add simulator tests in workers/simulator/src/simulator.test.ts
   - Goal: Cover deterministic simulation payloads and insert count behavior.
   - Files likely touched: `workers/simulator/src/simulator.test.ts`, `apps/api/src/routes/simulate.test.ts`
   - Implementation notes: Mock database for unit tests; use integration check for real PostgreSQL.
   - Acceptance criteria: Tests catch invalid payload generation and bad request validation.
   - Verification: `bun test --filter @logipulse/simulator`
 
-- [ ] T039 [US3] Add simulator verification docs in docs/verification.md
+- [X] T039 [US3] Add simulator verification docs in docs/verification.md
   - Goal: Document how to prove simulator writes reached PostgreSQL.
   - Files likely touched: `docs/verification.md`
   - Implementation notes: Include SQL row count and sample row inspection.
@@ -366,42 +366,42 @@ appended as structured JSON events to `telemetry_stream`.
 **Independent Test**: Simulate telemetry, run CDC worker, and verify Dragonfly
 stream length increases with schema-valid event payloads.
 
-- [ ] T040 [P] [US4] Implement replication slot setup in workers/cdc/src/replication/slot.ts
+- [X] T040 [P] [US4] Implement replication slot setup in workers/cdc/src/replication/slot.ts
   - Goal: Ensure `logipulse_slot` exists idempotently and report lifecycle status.
   - Files likely touched: `workers/cdc/src/replication/slot.ts`, `workers/cdc/src/index.ts`
   - Implementation notes: Never hide slot creation errors; document risks around existing slots.
   - Acceptance criteria: Worker creates or confirms the slot and logs slot status.
   - Verification: `docker compose exec postgres psql -U logipulse -d logipulse -c "SELECT slot_name FROM pg_replication_slots WHERE slot_name='logipulse_slot';"`
 
-- [ ] T041 [US4] Implement logical replication reader in workers/cdc/src/replication/client.ts
+- [X] T041 [US4] Implement logical replication reader in workers/cdc/src/replication/client.ts
   - Goal: Read inserts from publication `logipulse_pub` using a real logical replication client.
   - Files likely touched: `workers/cdc/src/replication/client.ts`, `workers/cdc/src/replication/pgoutput.ts`
   - Implementation notes: Isolate protocol parsing; if a plugin is required, document its image requirement before use.
   - Acceptance criteria: Worker receives insert changes without polling `telemetry_logs`.
   - Verification: Start worker and inspect logs for LSN and insert event IDs after `bun simulate`.
 
-- [ ] T042 [P] [US4] Implement stream event transformer in workers/cdc/src/replication/transform.ts
+- [X] T042 [P] [US4] Implement stream event transformer in workers/cdc/src/replication/transform.ts
   - Goal: Convert CDC row changes into `TelemetryStreamEvent`.
   - Files likely touched: `workers/cdc/src/replication/transform.ts`, `packages/types/src/telemetry-stream-event.ts`
   - Implementation notes: Include `eventId`, source `postgres-cdc`, operation, optional LSN, stream version 1, captured timestamp, and row payload.
   - Acceptance criteria: Transformed event validates against shared Zod and JSON Schema contract.
   - Verification: `bun test --filter @logipulse/cdc`
 
-- [ ] T043 [US4] Append CDC events to Dragonfly in workers/cdc/src/dragonfly/stream.ts
+- [X] T043 [US4] Append CDC events to Dragonfly in workers/cdc/src/dragonfly/stream.ts
   - Goal: Write events with `XADD telemetry_stream * payload <json>`.
   - Files likely touched: `workers/cdc/src/dragonfly/stream.ts`, `workers/cdc/src/index.ts`
   - Implementation notes: Log LSN, event ID, and resulting stream ID.
   - Acceptance criteria: Dragonfly `XLEN telemetry_stream` increases after Postgres writes.
   - Verification: `docker compose exec dragonfly redis-cli XLEN telemetry_stream`
 
-- [ ] T044 [US4] Expose CDC health snapshot in workers/cdc/src/health.ts
+- [X] T044 [US4] Expose CDC health snapshot in workers/cdc/src/health.ts
   - Goal: Track running status, last LSN, last event timestamp, error count, and last error.
   - Files likely touched: `workers/cdc/src/health.ts`, `apps/api/src/services/pipeline-health-service.ts`
   - Implementation notes: API can read worker health from a lightweight shared status source or local endpoint.
   - Acceptance criteria: `/v1/pipeline-health` includes CDC lag/status fields.
   - Verification: `curl http://localhost:4000/v1/pipeline-health | jq .cdc`
 
-- [ ] T045 [US4] Add CDC integration verification in tests/integration/cdc-to-dragonfly.test.ts
+- [X] T045 [US4] Add CDC integration verification in tests/integration/cdc-to-dragonfly.test.ts
   - Goal: Prove Postgres write -> CDC capture -> Dragonfly append.
   - Files likely touched: `tests/integration/cdc-to-dragonfly.test.ts`, `docs/verification.md`
   - Implementation notes: Require Docker Compose; skip with clear message if infrastructure is not running.

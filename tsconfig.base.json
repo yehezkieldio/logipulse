@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "baseUrl": ".",
+    "paths": {
+      "@logipulse/config": ["packages/config/src/index.ts"],
+      "@logipulse/db": ["packages/db/src/index.ts"],
+      "@logipulse/types": ["packages/types/src/index.ts"],
+      "@logipulse/telemetry": ["packages/telemetry/src/index.ts"],
+      "@logipulse/object-storage": ["packages/object-storage/src/index.ts"],
+      "@logipulse/duckdb": ["packages/duckdb/src/index.ts"],
+      "@logipulse/logger": ["packages/logger/src/index.ts"]
+    }
+  }
+}

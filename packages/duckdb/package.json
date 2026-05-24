@@ -1,0 +1,1 @@
+{"name":"@logipulse/duckdb","private":true,"type":"module","main":"src/index.ts","scripts":{"build":"tsc -p tsconfig.json","lint":"eslint .","typecheck":"tsc -p tsconfig.json","test":"vitest run"},"dependencies":{"@logipulse/config":"workspace:*","@logipulse/types":"workspace:*","duckdb":"^1.2.2"},"devDependencies":{"typescript":"^5.8.3","vitest":"^3.2.4"}}
